@@ -1,0 +1,171 @@
+// Buildemics Student Directory — data model
+// Auth tables (User, Session, Account, Verification) follow Better Auth's core schema.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  ADMIN
+}
+
+enum ProfileStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  role          Role      @default(STUDENT)
+  isDemo        Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  profile       Profile?
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+/// One profile per student. Nothing here is public unless
+/// status = PUBLISHED AND consentPublic = true AND hiddenByAdmin = false.
+model Profile {
+  id     String        @id @default(cuid())
+  userId String        @unique
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slug   String?       @unique
+  status ProfileStatus @default(DRAFT)
+
+  // Consent (explicit opt-in, revocable) and age gate for minors
+  consentPublic   Boolean   @default(false)
+  consentAt       DateTime?
+  isAdult         Boolean?
+  guardianConsent Boolean   @default(false)
+
+  // Profile content (AI-drafted, student-edited)
+  displayName  String   @default("")
+  headline     String?
+  bio          String?
+  school       String?
+  grade        Int?
+  city         String?
+  country      String?
+  contactEmail String?
+  skills       String[] @default([])
+  subjects     String[] @default([])
+  interests    String[] @default([])
+  projectKinds String[] @default([])
+  research     Json     @default("[]")
+  projects     Json     @default("[]")
+  achievements Json     @default("[]")
+  links        Json     @default("[]")
+
+  /// Per-field visibility, see src/lib/profile/privacy.ts
+  privacy Json @default("{}")
+
+  // Featured: set only by Buildemics admins
+  isResearcher Boolean @default(false)
+  programme    Json?
+
+  // Moderation & bookkeeping
+  hiddenByAdmin Boolean   @default(false)
+  isSample      Boolean   @default(false)
+  aiMeta        Json?
+  searchText    String    @default("")
+  embedding     Unsupported("vector(768)")?
+  publishedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  consentEvents ConsentEvent[]
+
+  @@index([status, consentPublic, hiddenByAdmin])
+  @@index([isResearcher])
+  @@index([grade])
+  @@index([skills], type: Gin)
+  @@index([subjects], type: Gin)
+  @@index([projectKinds], type: Gin)
+}
+
+/// Audit trail for consent and publishing decisions.
+model ConsentEvent {
+  id        String   @id @default(cuid())
+  profileId String
+  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  type      String
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@index([profileId, createdAt])
+}
+
+/// One row per AI extraction run (rate limiting + observability; no resume content stored).
+model AiGeneration {
+  id         String   @id @default(cuid())
+  userId     String
+  model      String
+  status     String
+  durationMs Int?
+  sources    String[] @default([])
+  error      String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
