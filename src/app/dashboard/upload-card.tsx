@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/brand";
 import { STATUS_SEPARATOR, type ExtractStatus } from "@/lib/ai/stream-protocol";
 import { initialsOf } from "@/lib/profile/public";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 import { Notice, Step } from "./ui";
 
 const MAX_TOTAL_BYTES = 4 * 1024 * 1024;
@@ -285,7 +285,7 @@ export function UploadCard({
         lastRun ? (
           <span className="chip">
             <Sparkles className="h-3.5 w-3.5 text-spark" aria-hidden="true" />
-            Last draft {new Date(lastRun.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+            Last draft {formatDateTime(lastRun.at)}
           </span>
         ) : null
       }

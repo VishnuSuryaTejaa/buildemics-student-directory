@@ -8,9 +8,9 @@ export function SiteHeader() {
       <div className="bg-ink text-white">
         <p className="shell py-2 text-center text-[13px] leading-snug sm:text-[14px]">
           <span className="hidden sm:inline">
-            Prototype for the Buildemics Tech Intern assignment. Profiles tagged “Sample” are fictional.{" "}
+            Prototype for the Buildemics Tech Intern assignment. Profiles tagged “Sample” are demos, not real students.{" "}
           </span>
-          <span className="sm:hidden">Prototype · “Sample” profiles are fictional. </span>
+          <span className="sm:hidden">Prototype · “Sample” profiles are demos. </span>
           <Link href="/for-ai" className="font-medium whitespace-nowrap text-lilac hover:underline">
             How AI finds these profiles →
           </Link>

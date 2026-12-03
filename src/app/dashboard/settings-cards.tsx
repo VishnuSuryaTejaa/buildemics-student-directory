@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { publicName } from "@/lib/profile/public";
 import type { Privacy } from "@/lib/profile/schema";
-import { cn } from "@/lib/utils";
+import { cn, formatDateTime } from "@/lib/utils";
 import { deleteAccount, publishProfile, savePrivacy, unpublishProfile, updateConsent, type ActionResult } from "./actions";
 import { Notice, Step, Switch } from "./ui";
 
@@ -110,7 +110,7 @@ export function ConsentCard({
           <ol className="mt-3 space-y-2 border-l-2 border-hairline pl-4">
             {events.map((e) => (
               <li key={e.id}>
-                <span className="text-muted">{new Date(e.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span>
+                <span className="text-muted">{formatDateTime(e.at)}</span>
                 <br />
                 {e.detail ?? e.type}
               </li>
