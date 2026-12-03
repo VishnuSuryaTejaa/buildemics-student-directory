@@ -135,7 +135,7 @@ export function ResearcherCard({ profile }: { profile: CardProfile }) {
 
       <div className="mt-auto flex items-center justify-between gap-3 pt-6">
         <ResearcherBadge tone="dark" />
-        <span className="flex items-center gap-1 text-sm font-medium text-lilac">
+        <span className="flex shrink-0 items-center gap-1 text-sm font-medium whitespace-nowrap text-lilac">
           View profile
           <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
         </span>
