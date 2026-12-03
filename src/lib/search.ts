@@ -30,7 +30,7 @@ export type DirectoryResponse = {
 };
 
 const STOPWORDS = new Set(
-  "a an and are as at be by did do does for from has have in into is it its of on or that the their them they this to was were who with students student kids pupils people someone anyone find show me looking list any some all research researching researcher researchers project projects work working works study studying studies build built building builds buildemics make making made doing interested working".split(
+  "a an and are as at be by did do does for from has have in into is it its of on or that the their them they this to was were who with students student kids pupils people someone anyone find show me looking list any some all research researching researcher researchers project projects work working works study studying studies build built building builds buildemics make making made doing interested school schools college colleges class grade grades high secondary".split(
     " ",
   ),
 );
