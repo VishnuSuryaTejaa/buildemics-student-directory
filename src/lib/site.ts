@@ -23,6 +23,7 @@ export const site = {
   shortName: "Student Directory",
   org: "Buildemics",
   orgUrl: "https://www.buildemics.com",
+  repoUrl: "https://github.com/VishnuSuryaTejaa/buildemics-student-directory",
   description:
     "A public, searchable directory of Buildemics students: school students in Grades 6 to 12 who do real research with PhD mentors. Browse their research questions, projects and skills.",
 };

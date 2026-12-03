@@ -1,26 +1,258 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Buildemics brand tokens (from buildemics.com). Purple is an accent, never a background wash. */
+@theme {
+  --color-spark: #5c1fd0;
+  --color-deep: #2f1aa3;
+  --color-lilac: #ba8cee;
+  --color-ink: #252829;
+  --color-chalk: #f1f5f6;
+  --color-lavender: #f4f2ff;
+  --color-night: #1e1a30;
+  --color-night-soft: #29233f;
+  --color-night-muted: #a9a6bc;
+  --color-muted: #6b6d7e;
+  --color-body: #44464d;
+  --color-hairline: #e4e4ea;
+  --color-line: rgb(61 43 142 / 0.15);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 88px;
+  }
+  body {
+    background: var(--color-chalk);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  ::selection {
+    background: rgb(186 140 238 / 0.4);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-spark);
+    outline-offset: 2px;
+  }
+  button,
+  [role="button"],
+  summary {
+    cursor: pointer;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .shell {
+    width: 100%;
+    max-width: 1240px;
+    margin-inline: auto;
+    padding-inline: clamp(20px, 3.5vw, 56px);
+  }
+  .eyebrow {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--color-spark);
+  }
+  .h1 {
+    font-size: clamp(38px, 5.4vw, 53px);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 1.02;
+  }
+  .h2 {
+    font-size: clamp(28px, 3.6vw, 43px);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+  }
+  .h3 {
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+  }
+  .lede {
+    font-size: clamp(17px, 1.6vw, 19px);
+    line-height: 1.55;
+    color: var(--color-body);
+  }
+  .card {
+    background: #fff;
+    border-radius: 22px;
+    box-shadow: 0 0 0 1px var(--color-hairline);
+  }
+  .card-hover {
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+  .card-hover:hover,
+  .card-hover:focus-within {
+    transform: translateY(-2px);
+    box-shadow:
+      0 0 0 1px var(--color-hairline),
+      0 22px 44px -22px rgb(47 26 163 / 0.35);
+  }
+  .dawn {
+    background: linear-gradient(160deg, #fff, #f4f2ff 45%, #dccbfa);
+  }
+  .night {
+    background: linear-gradient(140deg, #2f1aa3, #171133 65%, #252829);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    transition:
+      background-color 0.15s,
+      box-shadow 0.15s,
+      color 0.15s;
+  }
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--color-spark);
+    color: #fff;
+    padding: 12px 22px;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-deep);
+  }
+  .btn-secondary {
+    color: var(--color-spark);
+    box-shadow: inset 0 0 0 1.5px var(--color-spark);
+    padding: 11px 20px;
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--color-lavender);
+  }
+  .btn-ghost {
+    color: var(--color-ink);
+    padding: 10px 14px;
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: rgb(37 40 41 / 0.06);
+  }
+  .btn-danger {
+    color: #b42318;
+    box-shadow: inset 0 0 0 1.5px #f1b8b2;
+    padding: 11px 20px;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: #fff1f0;
+  }
+  .btn-sm {
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    padding: 3px 11px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.6;
+    background: var(--color-chalk);
+    color: var(--color-ink);
+  }
+  .chip-accent {
+    background: var(--color-lavender);
+    color: var(--color-deep);
+  }
+
+  .field {
+    width: 100%;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 0 0 1px var(--color-hairline);
+    padding: 10px 14px;
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--color-ink);
+    transition: box-shadow 0.15s;
+  }
+  .field:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--color-spark);
+  }
+  .field::placeholder {
+    color: #9a9cab;
+  }
+  select.field {
+    appearance: none;
+    padding-right: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b6d7e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+  }
+  .label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .hint {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--color-muted);
+  }
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.caret::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--color-spark);
+  animation: caret-blink 1s steps(1) infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.shimmer {
+  background: linear-gradient(90deg, #eceaf6 0%, #f7f6fc 40%, #eceaf6 80%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+html[data-searching] .results-grid {
+  opacity: 0.5;
 }

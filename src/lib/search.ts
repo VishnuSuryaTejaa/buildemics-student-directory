@@ -30,7 +30,7 @@ export type DirectoryResponse = {
 };
 
 const STOPWORDS = new Set(
-  "a an and are as at be by did do does for from has have in into is it its of on or that the their them they this to was were who with students student kids pupils people someone anyone find show me looking list any some all".split(
+  "a an and are as at be by did do does for from has have in into is it its of on or that the their them they this to was were who with students student kids pupils people someone anyone find show me looking list any some all research researching researcher researchers project projects work working works study studying studies build built building builds buildemics make making made doing interested working".split(
     " ",
   ),
 );
@@ -77,31 +77,86 @@ function whereFor(filters: DirectoryFilters): Prisma.ProfileWhereInput {
   return { AND: and };
 }
 
+const ALIASES: Record<string, string[]> = {
+  ai: ["artificial intelligence", "machine learning"],
+  ml: ["machine learning", "artificial intelligence"],
+  cs: ["computer science"],
+  bio: ["biology"],
+  chem: ["chemistry"],
+  maths: ["mathematics"],
+  math: ["mathematics"],
+  econ: ["economics"],
+  env: ["environmental"],
+};
+
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Word-start match ("robot" matches "robotics"); very short terms must match a whole word ("ai" never matches "rain"). */
+function termMatchers(term: string) {
+  return [term, ...(ALIASES[term] ?? [])].map((t) => {
+    const stem = t.length > 5 ? t.slice(0, -2) : t;
+    const tail = t.length <= 3 ? "(?![\\p{L}\\p{N}])" : "";
+    return new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegex(stem)}${tail}`, "iu");
+  });
+}
+
 /** Keyword relevance in [0, 1] plus human-readable reasons. */
 function keywordScore(p: Profile, terms: string[]) {
   if (!terms.length) return { score: 0, reasons: [] as string[] };
   const reasons = new Set<string>();
   let hits = 0;
-  const text = p.searchText.toLowerCase();
   for (const term of terms) {
-    const stem = term.length > 5 ? term.slice(0, -2) : term;
+    const matchers = termMatchers(term);
+    const test = (value: string) => matchers.some((m) => m.test(value));
     let matched = false;
     for (const skill of p.skills) {
-      if (skill.toLowerCase().includes(stem)) {
+      if (test(skill)) {
         reasons.add(`Skill: ${skill}`);
         matched = true;
       }
     }
     for (const subject of p.subjects) {
-      if (subject.toLowerCase().includes(stem)) {
+      if (test(subject)) {
         reasons.add(`Subject: ${subject}`);
         matched = true;
       }
     }
-    if (!matched && text.includes(stem)) matched = true;
+    for (const interest of p.interests) {
+      if (!matched && test(interest)) {
+        reasons.add(`Interest: ${interest}`);
+        matched = true;
+      }
+    }
+    if (!matched && test(p.searchText)) {
+      reasons.add(`Mentions “${term}”`);
+      matched = true;
+    }
     if (matched) hits += 1;
   }
   return { score: hits / terms.length, reasons: [...reasons] };
+}
+
+/**
+ * Which profiles count as semantic matches. Embedding similarities sit in a
+ * narrow band (roughly 0.5 to 0.7), so a fixed cut-off either returns everyone
+ * or no one. Instead keep scores that stand out from this result set: at least
+ * one standard deviation above the mean (or near the top when there are only a
+ * few candidates), and never below an absolute floor.
+ */
+function semanticCutoff(similarities: number[]) {
+  if (!similarities.length) return Infinity;
+  const top = Math.max(...similarities);
+  if (similarities.length <= 3) return Math.max(0.5, top - 0.03);
+  const mean = similarities.reduce((a, b) => a + b, 0) / similarities.length;
+  const sd = Math.sqrt(similarities.reduce((a, b) => a + (b - mean) ** 2, 0) / similarities.length);
+  return Math.max(0.5, Math.min(top, mean + sd));
+}
+
+function relatedReason(p: Profile) {
+  const research = (p.research as { title?: string }[] | null)?.[0]?.title;
+  if (research) return `Research: ${research}`;
+  const project = (p.projects as { title?: string }[] | null)?.[0]?.title;
+  return project ? `Project: ${project}` : "Similar topic";
 }
 
 export async function searchDirectory(filters: DirectoryFilters, limit = 60): Promise<DirectoryResponse> {
@@ -147,17 +202,14 @@ export async function searchDirectory(filters: DirectoryFilters, limit = 60): Pr
     for (const row of rows) similarity.set(row.id, Number(row.similarity));
   }
 
-  const topSimilarity = Math.max(0, ...similarity.values());
+  const cutoff = semanticCutoff([...similarity.values()]);
   const scored = candidates.map((p) => {
     const kw = keywordScore(p, terms);
     const sim = similarity.get(p.id) ?? 0;
-    const semanticHit = vector != null && sim >= Math.max(0.5, topSimilarity - 0.1);
+    const semanticHit = vector != null && sim >= cutoff;
     const score = (vector ? sim * 0.75 + kw.score * 0.25 : kw.score) + (p.isResearcher ? 0.02 : 0);
     const reasons = [...kw.reasons];
-    if (semanticHit && reasons.length === 0) {
-      const research = (p.research as { title?: string }[] | null)?.[0]?.title;
-      reasons.push(research ? `Related research: ${research}` : "Related work");
-    }
+    if (semanticHit && reasons.length === 0) reasons.push(relatedReason(p));
     const relevant = terms.length === 0 || kw.score > 0 || semanticHit;
     return { p, score, reasons: reasons.slice(0, 3), relevant };
   });
