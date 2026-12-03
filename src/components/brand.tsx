@@ -87,7 +87,7 @@ export function SampleTag({ className }: { className?: string }) {
   return (
     <span
       className={cn("rounded-full bg-chalk px-2 py-0.5 text-[11px] font-semibold tracking-wide text-muted uppercase", className)}
-      title="Fictional profile created to demonstrate the directory"
+      title="Demo profile, not a real student"
     >
       Sample
     </span>

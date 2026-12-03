@@ -191,7 +191,7 @@ export function DirectoryFilters({ initial, facets }: { initial: Filters; facets
         <FilterSelect label="Skill" value={initial.skill ?? ""} options={skills} onChange={(v) => set({ skill: v || undefined })} />
         <FilterSelect label="Project type" value={initial.kind ?? ""} options={kinds} onChange={(v) => set({ kind: v || undefined })} />
       </div>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <label className="flex cursor-pointer items-center gap-2.5 rounded-full bg-white px-4 py-2.5 text-[15px] font-medium shadow-[0_0_0_1px_var(--color-hairline)]">
           <input
             type="checkbox"
@@ -205,19 +205,21 @@ export function DirectoryFilters({ initial, facets }: { initial: Filters; facets
           />
           <span className="whitespace-nowrap">Buildemics Researchers</span>
         </label>
-        {anyActive && (
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm whitespace-nowrap"
-            onClick={() => start(() => router.push("/", { scroll: false }))}
-          >
-            Clear all
-          </button>
-        )}
-        <LoaderCircle
-          className={cn("h-5 w-5 shrink-0 animate-spin text-spark transition-opacity", pending ? "opacity-100" : "opacity-0")}
-          aria-hidden="true"
-        />
+        <div className="ml-auto flex items-center gap-3">
+          {anyActive && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm whitespace-nowrap"
+              onClick={() => start(() => router.push("/", { scroll: false }))}
+            >
+              Clear all
+            </button>
+          )}
+          <LoaderCircle
+            className={cn("h-5 w-5 shrink-0 animate-spin text-spark transition-opacity", pending ? "opacity-100" : "opacity-0")}
+            aria-hidden="true"
+          />
+        </div>
       </div>
     </div>
   );

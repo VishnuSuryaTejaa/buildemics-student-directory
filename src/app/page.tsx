@@ -72,7 +72,7 @@ export default async function DirectoryPage({ searchParams }: PageProps<"/">) {
               <p className="mt-3 max-w-2xl text-body">
                 Each worked on an original research question with a PhD mentor. They’re always listed first.
               </p>
-              <div className="mt-8 grid gap-5 md:grid-cols-2">
+              <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
                 {featured.map((r) => (
                   <ResearcherCard key={r.profile.slug} profile={r.profile} />
                 ))}
@@ -83,7 +83,7 @@ export default async function DirectoryPage({ searchParams }: PageProps<"/">) {
           {rest.length > 0 && (
             <div className={featured.length ? "mt-16" : "mt-6"}>
               {!filtered && <h2 className="h3 mb-6">More students</h2>}
-              <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {rest.map((r) => (
                   <li key={r.profile.slug}>
                     <ProfileCard profile={r.profile} reasons={r.reasons} />

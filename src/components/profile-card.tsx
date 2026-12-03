@@ -108,7 +108,7 @@ export function ResearcherCard({ profile }: { profile: CardProfile }) {
     <article className="group card-hover relative flex h-full flex-col rounded-[22px] bg-night p-7 text-white sm:p-9">
       <div className="flex items-center gap-3.5">
         <Avatar name={profile.name} initials={profile.initials} size={56} />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h3 className="text-[19px] leading-tight font-semibold tracking-[-0.01em]">
             <Link
               href={`/students/${profile.slug}`}
@@ -119,7 +119,7 @@ export function ResearcherCard({ profile }: { profile: CardProfile }) {
           </h3>
           {meta && <p className="mt-0.5 truncate text-sm text-night-muted">{meta}</p>}
         </div>
-        {profile.isSample && <SampleTag className="ml-auto bg-white/10 text-night-muted" />}
+        {profile.isSample && <SampleTag className="shrink-0 bg-white/10 text-night-muted" />}
       </div>
 
       <p className="mt-6 text-[22px] leading-[1.2] font-semibold tracking-[-0.02em] sm:text-[26px]">
