@@ -89,7 +89,6 @@ export async function reindexProfile(profile: Profile) {
 /** Refresh every cached public surface that can show this profile. */
 export function revalidatePublic(slugs: (string | null | undefined)[]) {
   revalidatePath("/");
-  revalidatePath("/api/search");
   revalidatePath("/sitemap.xml");
   revalidatePath("/llms.txt");
   revalidatePath("/llms-full.txt");
@@ -98,6 +97,7 @@ export function revalidatePublic(slugs: (string | null | undefined)[]) {
     revalidatePath(`/students/${slug}`);
     revalidatePath(`/students/${slug}/data.json`);
     revalidatePath(`/students/${slug}/profile.md`);
+    revalidatePath(`/students/${slug}/opengraph-image`);
   }
 }
 

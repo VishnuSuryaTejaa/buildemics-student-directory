@@ -127,7 +127,7 @@ export default async function StudentPage({ params }: PageProps<"/students/[slug
                 <div className="flex flex-wrap items-center gap-2">
                   {p.isResearcher && <ResearcherBadge />}
                   {p.isSample && (
-                    <span className="chip bg-white/70 text-muted">Sample profile (fictional)</span>
+                    <span className="chip bg-white/70 text-muted">Sample profile</span>
                   )}
                 </div>
                 <h1 className="h1 mt-3">{p.name}</h1>
@@ -369,7 +369,8 @@ export default async function StudentPage({ params }: PageProps<"/students/[slug
 
           {p.isSample && (
             <p className="px-2 text-[13px] leading-relaxed text-muted">
-              This is a fictional sample profile, created so the directory can be explored before real students join.
+              This is a sample profile, made to show how the directory works, not a real Buildemics student. Profiles
+              made with the demo login are deleted after 24 hours.
             </p>
           )}
         </aside>

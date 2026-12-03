@@ -193,7 +193,7 @@ export function profileToMarkdown(p: PublicProfile) {
   if (p.interests.length) lines.push(`- Interests: ${p.interests.join(", ")}`);
   if (p.email) lines.push(`- Contact: ${p.email}`);
   lines.push(`- Last updated: ${p.updatedAt.slice(0, 10)}`);
-  if (p.isSample) lines.push("- Note: sample profile (fictional), created to demonstrate the directory");
+  if (p.isSample) lines.push("- Note: sample profile, made to demonstrate the directory (not a real Buildemics student)");
   lines.push("");
 
   if (p.bio) lines.push("## About", "", p.bio, "");

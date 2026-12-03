@@ -24,7 +24,7 @@ export async function GET() {
     "",
     `${site.org} (${site.orgUrl}) runs research programmes in which school students investigate an original question with a PhD mentor. Students who complete one carry the "Buildemics Researcher" badge.`,
     "",
-    "Every profile is available as HTML with schema.org JSON-LD (ProfilePage and Person), as Markdown (add .md to the profile URL) and as JSON (/data.json). The Markdown links below are the easiest to read. Profiles marked as samples are fictional demonstrations.",
+    "Every profile is available as HTML with schema.org JSON-LD (ProfilePage and Person), as Markdown (add .md to the profile URL) and as JSON (/data.json). The Markdown links below are the easiest to read. Profiles marked as samples demonstrate the directory and are not real Buildemics students.",
     "",
     "## How to query",
     "",

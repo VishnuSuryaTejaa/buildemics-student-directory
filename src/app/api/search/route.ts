@@ -39,7 +39,8 @@ export async function GET(req: Request) {
     {
       headers: {
         "Access-Control-Allow-Origin": "*",
-        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+        // Never cached: a profile must drop out of results the moment its student withdraws consent.
+        "Cache-Control": "no-store",
       },
     },
   );
