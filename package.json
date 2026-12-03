@@ -4,9 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "NODE_OPTIONS=--conditions=react-server tsx prisma/seed.mts",
+    "eval": "NODE_OPTIONS=--conditions=react-server tsx scripts/eval-extraction.mts"
   },
   "dependencies": {
     "@ai-sdk/gateway": "^4.0.160",
@@ -23,6 +27,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
+    "ws": "^8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -30,6 +35,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/ws": "^8.18.2",
     "dotenv": "^18.0.10",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",

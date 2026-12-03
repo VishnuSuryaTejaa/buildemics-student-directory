@@ -47,7 +47,10 @@ export function streamProfileExtraction(sources: PreparedSource[], options?: { a
     messages: buildMessages(sources),
     output: Output.object({ schema: aiProfileSchema }),
     reasoning: "low",
-    maxRetries: 1,
+    maxRetries: 0, // the model chain in models.ts already falls back to other models
     abortSignal: options?.abortSignal,
+    onError: ({ error }) => {
+      console.error("[ai] extraction failed:", (error as Error)?.message ?? error);
+    },
   });
 }
