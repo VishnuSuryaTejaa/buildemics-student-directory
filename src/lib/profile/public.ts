@@ -65,6 +65,36 @@ export function publicName(displayName: string, privacy: Privacy) {
   return last ? `${first} ${last[0].toUpperCase()}.` : first;
 }
 
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * With "first name and initial" chosen, the surname must not appear anywhere
+ * public, including text the AI wrote ("Priya S. Krishnan is a Grade 11
+ * student..."). Returns a function that rewrites free text accordingly.
+ * Surnames are matched case-sensitively so ordinary words are left alone.
+ */
+export function nameMasker(displayName: string, privacy: Privacy) {
+  const full = displayName.trim().replace(/\s+/g, " ");
+  const keep = <T extends string | null | undefined>(text: T) => text;
+  if (privacy.nameStyle !== "initial" || !full.includes(" ")) return keep;
+  const shown = publicName(full, privacy);
+  const surnames = full
+    .split(" ")
+    .slice(1)
+    .map((word) => word.replace(/[.,]/g, ""))
+    .filter((word) => word.length >= 2);
+  const fullPattern = new RegExp(escapeRegex(full), "giu");
+  const surnamePatterns = surnames.map(
+    (word) => [new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegex(word)}(?![\\p{L}\\p{N}])`, "gu"), `${word[0]}.`] as const,
+  );
+  return <T extends string | null | undefined>(text: T): T => {
+    if (!text) return text;
+    let out: string = text.replace(fullPattern, shown);
+    for (const [pattern, initial] of surnamePatterns) out = out.replace(pattern, initial);
+    return out as T;
+  };
+}
+
 export function initialsOf(name: string) {
   const parts = name.replace(/[^\p{L}\s]/gu, " ").trim().split(/\s+/).filter(Boolean);
   const letters = (parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "");
@@ -74,13 +104,15 @@ export function initialsOf(name: string) {
 export function toPublicProfile(p: Profile): PublicProfile {
   const privacy = parsePrivacy(p.privacy);
   const name = publicName(p.displayName || "Buildemics student", privacy);
+  const mask = nameMasker(p.displayName, privacy);
   const location = [p.city, p.country].filter(Boolean).join(", ") || null;
+  const programme = p.isResearcher ? parseProgramme(p.programme) : null;
   return {
     slug: p.slug ?? "",
     name,
     initials: initialsOf(name),
-    headline: p.headline,
-    bio: p.bio,
+    headline: mask(p.headline),
+    bio: mask(p.bio),
     school: privacy.showSchool ? p.school : null,
     grade: privacy.showGrade ? p.grade : null,
     location: privacy.showLocation ? location : null,
@@ -89,12 +121,25 @@ export function toPublicProfile(p: Profile): PublicProfile {
     subjects: p.subjects,
     interests: p.interests,
     projectKinds: p.projectKinds,
-    research: parseList(researchItemSchema, p.research),
-    projects: parseList(projectItemSchema, p.projects),
-    achievements: parseList(achievementSchema, p.achievements),
-    links: privacy.showLinks ? parseList(linkItemSchema, p.links) : [],
+    research: parseList(researchItemSchema, p.research).map((r) => ({
+      ...r,
+      title: mask(r.title),
+      question: mask(r.question),
+      summary: mask(r.summary),
+      outcome: mask(r.outcome),
+    })),
+    projects: parseList(projectItemSchema, p.projects).map((x) => ({
+      ...x,
+      title: mask(x.title),
+      summary: mask(x.summary),
+      role: mask(x.role),
+    })),
+    achievements: parseList(achievementSchema, p.achievements).map((a) => ({ ...a, title: mask(a.title) })),
+    links: privacy.showLinks
+      ? parseList(linkItemSchema, p.links).map((l) => ({ ...l, label: mask(l.label) }))
+      : [],
     isResearcher: p.isResearcher,
-    programme: p.isResearcher ? parseProgramme(p.programme) : null,
+    programme: programme && { ...programme, researchTitle: mask(programme.researchTitle) },
     isSample: p.isSample,
     publishedAt: p.publishedAt?.toISOString() ?? null,
     updatedAt: p.updatedAt.toISOString(),

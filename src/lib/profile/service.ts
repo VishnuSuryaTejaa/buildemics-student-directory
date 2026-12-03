@@ -7,7 +7,7 @@ import { embedDocument, toPgVector } from "@/lib/ai/embeddings";
 import { prisma } from "@/lib/db";
 import { pingIndexNow } from "@/lib/indexnow";
 import { absoluteUrl } from "@/lib/site";
-import { publicName, searchDocument, toDraft, toPublicProfile } from "./public";
+import { isPubliclyVisible, publicName, searchDocument, toDraft, toPublicProfile } from "./public";
 import { parsePrivacy, parseProgramme, type ProfileDraft } from "./schema";
 
 export async function getOrCreateProfile(userId: string, name: string) {
@@ -66,10 +66,17 @@ export async function uniqueSlug(base: string, profileId: string) {
  * Only public information goes in (public name, no school if hidden, etc.).
  */
 export async function reindexProfile(profile: Profile) {
+  // Index only what the public can see, so search never matches hidden details
+  // (for example a surname the student chose to hide).
   const pub = toPublicProfile(profile);
   const doc = searchDocument({
     ...toDraft(profile),
     displayName: pub.name,
+    headline: pub.headline,
+    bio: pub.bio,
+    research: pub.research,
+    projects: pub.projects,
+    achievements: pub.achievements,
     programme: pub.programme,
   });
   await prisma.profile.update({ where: { id: profile.id }, data: { searchText: doc } });
@@ -82,7 +89,7 @@ export async function reindexProfile(profile: Profile) {
 /** Refresh every cached public surface that can show this profile. */
 export function revalidatePublic(slugs: (string | null | undefined)[]) {
   revalidatePath("/");
-  revalidatePath("/find");
+  revalidatePath("/api/search");
   revalidatePath("/sitemap.xml");
   revalidatePath("/llms.txt");
   revalidatePath("/llms-full.txt");
@@ -124,4 +131,37 @@ export function desiredSlugBase(profile: Profile) {
   return publicName(profile.displayName, parsePrivacy(profile.privacy));
 }
 
+/**
+ * The URL follows the public name: switching to "First L." also drops the
+ * surname from the URL, so a hidden surname never leaks through the slug.
+ */
+export async function syncSlug(profile: Profile) {
+  const base = slugify(desiredSlugBase(profile));
+  const current = profile.slug;
+  if (current && (current === base || new RegExp(`^${base}-\\d+$`).test(current))) return profile;
+  const slug = await uniqueSlug(base, profile.id);
+  return prisma.profile.update({ where: { id: profile.id }, data: { slug } });
+}
+
 export { parseProgramme };
+
+const DEMO_LIFETIME_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Demo accounts are throwaway. Anyone can start one and publish, so their
+ * profiles are tagged "Sample" and deleted (with AI logs) after a day. This
+ * runs whenever a new demo starts, so it needs no scheduled job.
+ */
+export async function purgeExpiredDemoAccounts() {
+  const expired = await prisma.user.findMany({
+    where: { isDemo: true, createdAt: { lt: new Date(Date.now() - DEMO_LIFETIME_MS) } },
+    select: { id: true, profile: { select: { slug: true, status: true, consentPublic: true, hiddenByAdmin: true } } },
+  });
+  if (!expired.length) return 0;
+  const ids = expired.map((u) => u.id);
+  await prisma.aiGeneration.deleteMany({ where: { userId: { in: ids } } });
+  await prisma.user.deleteMany({ where: { id: { in: ids } } });
+  const publicSlugs = expired.flatMap((u) => (u.profile && isPubliclyVisible(u.profile) ? [u.profile.slug] : []));
+  if (publicSlugs.length) revalidatePublic(publicSlugs);
+  return ids.length;
+}

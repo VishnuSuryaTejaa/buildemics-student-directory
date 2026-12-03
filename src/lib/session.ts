@@ -17,7 +17,9 @@ export async function requireUser(next = "/dashboard") {
 }
 
 export async function requireAdmin() {
-  const session = await getSession();
+  // Read the role from the database, not the 5-minute session cookie cache,
+  // so removing someone's admin rights takes effect immediately.
+  const session = await auth.api.getSession({ headers: await headers(), query: { disableCookieCache: true } });
   if (!session) redirect("/login?next=/admin");
   if (session.user.role !== "ADMIN") redirect("/dashboard");
   return session.user;

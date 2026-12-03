@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { streamProfileExtraction } from "@/lib/ai/extract";
 import { aiConfigured, EXTRACTION_MODEL_ID } from "@/lib/ai/models";
 import { normalizeExtraction } from "@/lib/ai/normalize";
+import { STATUS_SEPARATOR, type ExtractStatus } from "@/lib/ai/stream-protocol";
 import {
   MAX_FILES,
   MAX_LINKS,
@@ -16,7 +17,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { draftToData, getOrCreateProfile } from "@/lib/profile/service";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const HOURLY_LIMIT = 12;
 
@@ -83,12 +84,14 @@ export async function POST(req: Request) {
   const startedAt = Date.now();
   const result = streamProfileExtraction(sources, { abortSignal: req.signal });
   const labels = sources.map((s) => s.label);
+  let model = EXTRACTION_MODEL_ID;
 
   // Validate + normalise + save once the model finishes. The response stream stays
   // open until this resolves, so the browser knows the draft is saved when it ends.
   const saving = (async (): Promise<ExtractStatus> => {
     try {
       const output = await result.output;
+      model = (await result.response).modelId || model;
       const normalized = normalizeExtraction(output, profile.displayName || undefined);
       if (!normalized.containsStudentInfo) {
         throw new UserFacingError(
@@ -96,7 +99,7 @@ export async function POST(req: Request) {
         );
       }
       const aiMeta = {
-        model: EXTRACTION_MODEL_ID,
+        model,
         generatedAt: new Date().toISOString(),
         reviewNotes: normalized.reviewNotes,
         gradeEvidence: normalized.gradeEvidence,
@@ -107,7 +110,7 @@ export async function POST(req: Request) {
         data: { ...draftToData(normalized.draft), aiMeta: aiMeta as Prisma.InputJsonValue },
       });
       await prisma.aiGeneration.create({
-        data: { userId, model: EXTRACTION_MODEL_ID, status: "ok", durationMs: Date.now() - startedAt, sources: labels },
+        data: { userId, model, status: "ok", durationMs: Date.now() - startedAt, sources: labels },
       });
       return { ok: true, reviewNotes: normalized.reviewNotes };
     } catch (error) {
@@ -115,7 +118,7 @@ export async function POST(req: Request) {
         .create({
           data: {
             userId,
-            model: EXTRACTION_MODEL_ID,
+            model,
             status: "error",
             durationMs: Date.now() - startedAt,
             sources: labels,
@@ -145,8 +148,3 @@ export async function POST(req: Request) {
 }
 
 class UserFacingError extends Error {}
-
-type ExtractStatus = { ok: true; reviewNotes: string[] } | { ok: false; error: string };
-
-/** ASCII record separator: splits the streamed JSON from the trailing status record. */
-const STATUS_SEPARATOR = "\u001e";
